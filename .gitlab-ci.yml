@@ -1,0 +1,21 @@
+image: node:22-bookworm
+stages: [test, deploy]
+test:
+  stage: test
+  script:
+    - npm ci
+    - npm run check
+    - npm test
+    - npx playwright install --with-deps chromium
+    - npm run test:e2e
+  artifacts:
+    when: on_failure
+    paths: [test-results/]
+    expire_in: 7 days
+deploy-pages:
+  stage: deploy
+  script:
+    - test -f public/index.html
+  pages: true
+  rules:
+    - if: "$CI_COMMIT_BRANCH == $CI_DEFAULT_BRANCH"

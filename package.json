@@ -1,0 +1,17 @@
+{
+  "name": "family-health",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "scripts": {
+    "start": "node scripts/serve.js",
+    "test": "node --test tests/*.test.js",
+    "test:e2e": "playwright test",
+    "check": "node scripts/check.js"
+  },
+  "devDependencies": {
+    "@playwright/test": "1.58.2",
+    "fake-indexeddb": "6.2.4",
+    "prettier": "3.4.2"
+  }
+}
