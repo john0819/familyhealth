@@ -251,6 +251,9 @@ test("offline reload under project subpath keeps data and permits writes", async
   await page.getByRole("button", { name: "＋ 添加身体备注" }).click();
   await dialog(page).getByLabel("身体感受").fill("离线记录测试");
   await dialog(page).getByRole("button", { name: "保存", exact: true }).click();
+  // The save handler closes the dialog only after the IndexedDB transaction commits.
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.getByText("今日已有 1 条", { exact: true })).toBeVisible();
   await page.reload();
   await expect(page.getByText("今日已有 1 条", { exact: true })).toBeVisible();
 });
