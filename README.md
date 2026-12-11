@@ -45,6 +45,8 @@ iPad 尚未实测，按 [真机验收清单](docs/IPAD_ACCEPTANCE.md) 完成验�
 
 ## GitHub Pages（当前建议）
 
+当前目标仓库为 `john0819/familyhealth`。如果命令行授权不可用，可以使用 [直接网页上传的发布方式](docs/GITHUB_WEB_UPLOAD.md)，仅上传已打包的静态应用；该路径的 Pages Source 选择 **Deploy from a branch**。
+
 已添加 `.github/workflows/pages.yml`：先校验和测试，再仅发布 `public/`。建议建立独立的 `family-health` 仓库，将本目录内容放在仓库根目录，默认分支使用 `main`。登录 / 授权后在仓库 Settings → Pages 中选择 GitHub Actions，再推送触发发布。
 
 免费账户通常使用公开源代码仓库；iPad 本地记录不会随代码发布上传。家人使用应用无需登录 GitHub。账号授权、实际远端工作流和正式 HTTPS 网址仍待完成，详细步骤见 [GitHub 发布与 iPad 安装](docs/GITHUB_PAGES.md)。
