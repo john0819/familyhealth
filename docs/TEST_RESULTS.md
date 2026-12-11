@@ -47,4 +47,4 @@
 
 CI 兼容性修复：固定系统版本及预装浏览器环境；离线保存测试等待 IndexedDB 提交并关闭弹窗后再刷新，修复测试自身的保存竞争。没有跳过失败检查。
 
-正式入口为 https://john0819.github.io/familyhealth/。本机访问出现代理隧道错误，因此另由发布工作流中的 `verify-live` 在隔离浏览器检查正式 HTTPS、SW 缓存、虚构记录保存、断网重载、离线备注和趋势；结果以对应工作流及 `production-verification` 产物为准。真实 iPad 验收仍未完成。
+正式入口为 https://john0819.github.io/familyhealth/。本机浏览器已成功打开正式页面并显示「离线可用」。曾出现短暂代理隧道错误；另增加发布工作流中的 `verify-live` 在隔离浏览器检查正式 HTTPS、SW 缓存、虚构记录保存、断网重载、离线备注和趋势；结果以对应工作流及 `production-verification` 产物为准。真实 iPad 验收仍未完成。

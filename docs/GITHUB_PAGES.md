@@ -2,7 +2,7 @@
 
 已发布到 **https://john0819.github.io/familyhealth/**，仓库为 [john0819/familyhealth](https://github.com/john0819/familyhealth)。[首次成功工作流 #5](https://github.com/john0819/familyhealth/actions/runs/48814584367) 已通过测试及部署。
 
-本机通过专用 SSH 身份推送，Pages Source 已选择 GitHub Actions。CI 固定 Ubuntu 24.04，并使用与锁文件一致的官方 Playwright 1.58.2 预装镜像。当前电脑访问正式域名曾出现代理连接错误，家庭网络与真实 iPad 仍需验证。
+本机通过专用 SSH 身份推送，Pages Source 已选择 GitHub Actions。CI 固定 Ubuntu 24.04，并使用与锁文件一致的官方 Playwright 1.58.2 预装镜像。正式页面已在电脑浏览器打开并显示「离线可用」；访问过程曾短暂出现代理错误，家庭网络与真实 iPad 仍需验证。
 
 ## 账号与可见性
 
