@@ -1,6 +1,8 @@
 # 发布到 GitHub Pages，再安装到 iPad
 
-发布配置已准备，实际仓库、账号授权、远端 Actions 和线上网址尚未建立或验证。本项目也保留 GitLab Pages 配置，二选一即可。
+已发布到 **https://john0819.github.io/familyhealth/**，仓库为 [john0819/familyhealth](https://github.com/john0819/familyhealth)。[首次成功工作流 #5](https://github.com/john0819/familyhealth/actions/runs/48814584367) 已通过测试及部署。
+
+本机通过专用 SSH 身份推送，Pages Source 已选择 GitHub Actions。CI 固定 Ubuntu 24.04，并使用与锁文件一致的官方 Playwright 1.58.2 预装镜像。当前电脑访问正式域名曾出现代理连接错误，家庭网络与真实 iPad 仍需验证。
 
 ## 账号与可见性
 
@@ -11,12 +13,12 @@ Pages 网页通常可由知道网址的人访问；其他人打开得到自己�
 ## 首次发布
 
 1. 在 GitHub 官方网站登录或授权 GitHub 连接。密码、验证码只在官方登录流程中输入。
-2. 新建独立仓库，建议名称 `family-health`，默认分支为 `main`。免费发布时需要选择公开源代码；创建前确认这一可见性选择。
+2. 新建独立仓库，本项目名称 `familyhealth`，默认分支为 `main`。免费发布时需要选择公开源代码；创建前确认这一可见性选择。
 3. **以 `Health-project/` 的内容作为仓库根目录**：根目录应直接有 `package.json`、`public/`、`.github/workflows/pages.yml`。不要上传整个 `AI_Project/`，不要多包一层 `Health-project/`。
 4. 进入仓库 **Settings → Pages → Build and deployment → Source → GitHub Actions**。设置需要仓库管理员权限。
 5. 推送到 `main`，或在 Actions 中手动运行 **Test and publish Family Health**。
-6. 等待校验、15 项逻辑 / 数据测试和 18 项浏览器测试通过，再由发布任务上传 `public/`。线上工作流与本机测试不同，目前仍待实际执行。
-7. 在成功的 `github-pages` 部署中取得正式 HTTPS 网址。项目站点通常形如 `https://用户名.github.io/family-health/`；以 GitHub 返回的网址为准。
+6. 等待校验、15 项逻辑 / 数据测试和 18 项浏览器测试通过，再由发布任务上传 `public/`。远端工作流已通过；每次应用修改仍需重新检查。
+7. 在成功的 `github-pages` 部署中取得正式 HTTPS 网址。项目站点通常形如 `https://用户名.github.io/familyhealth/`；以 GitHub 返回的网址为准。
 
 如果仓库默认分支不是 `main`，需要相应修改工作流分支和发布条件。若启用了部署审批，需由仓库管理员在 GitHub 确认。
 

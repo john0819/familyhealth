@@ -43,13 +43,13 @@ npm run test:e2e
 
 iPad 尚未实测，按 [真机验收清单](docs/IPAD_ACCEPTANCE.md) 完成验证后再正式使用。
 
-## GitHub Pages（当前建议）
+## GitHub Pages（已发布）
 
-当前目标仓库为 `john0819/familyhealth`。如果命令行授权不可用，可以使用 [直接网页上传的发布方式](docs/GITHUB_WEB_UPLOAD.md)，仅上传已打包的静态应用；该路径的 Pages Source 选择 **Deploy from a branch**。
+正式网址：**https://john0819.github.io/familyhealth/**。源代码仓库：[john0819/familyhealth](https://github.com/john0819/familyhealth)。家人使用无需登录 GitHub。
 
-已添加 `.github/workflows/pages.yml`：先校验和测试，再仅发布 `public/`。建议建立独立的 `family-health` 仓库，将本目录内容放在仓库根目录，默认分支使用 `main`。登录 / 授权后在仓库 Settings → Pages 中选择 GitHub Actions，再推送触发发布。
+已通过 SSH 推送完整项目，Pages Source 使用 **GitHub Actions**。推送 `main` 后先执行语法检查、15 项逻辑 / 数据库测试和 18 项浏览器测试，再仅发布 `public/`。首次成功部署见 [运行 #5](https://github.com/john0819/familyhealth/actions/runs/48814584367)。另增加部署后的正式网址离线保存检查。
 
-免费账户通常使用公开源代码仓库；iPad 本地记录不会随代码发布上传。家人使用应用无需登录 GitHub。账号授权、实际远端工作流和正式 HTTPS 网址仍待完成，详细步骤见 [GitHub 发布与 iPad 安装](docs/GITHUB_PAGES.md)。
+源代码公开，健康记录仍只存使用设备。当前电脑网络访问 Pages 曾出现代理连接错误，iPad 需用家庭实际网络验证首次访问。安装和更新步骤见 [GitHub 发布与 iPad 安装](docs/GITHUB_PAGES.md)。
 
 ## GitLab Pages（可选）
 
@@ -59,7 +59,7 @@ iPad 尚未实测，按 [真机验收清单](docs/IPAD_ACCEPTANCE.md) 完成验�
 
 ## iPad 安装与日常使用
 
-1. 用 Safari 打开稳定的 HTTPS Pages 地址；分享 → 添加到主屏幕。
+1. 用 Safari 打开 https://john0819.github.io/familyhealth/；分享 → 添加到主屏幕。
 2. 从主屏幕图标进入，等待显示「离线可用」。设置页也能查看准备状态。
 3. 飞行模式关闭重开，写一条虚构记录、再重开检查；测试后删除。
 4. 统一从主屏幕进入。Safari 和主屏幕的本地存储可能不同，不要交替记录。

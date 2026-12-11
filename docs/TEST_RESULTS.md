@@ -35,8 +35,16 @@
 - iPadOS 17+ 实机 Safari / 主屏幕 PWA、飞行模式关闭重开与前台提醒刷新。系统锁屏提醒已按用户要求移除，不是当前能力。
 - iPad 文件下载 / 分享 / 导入、听写、存储授权及真实空间耗尽。
 - 真机横竖屏、系统字体放大和辅助功能；当前仅桌面浏览器尺寸与键盘语义检查。
-- 目标 GitLab 实例上的 CI / Pages、稳定 HTTPS 域名、访问控制与家庭网络可达性；目前没有远端部署。
+- 家庭实际网络的 Pages 可达性和真实 iPad 体验；GitHub 已部署，GitLab 未部署。
 - schema 1 之后的真实数据库升级（本版没有需要迁移的旧 schema）；已实现版本变更与阻塞处理。
 - `.ics`、快捷指令辅助和月历本版未实现，无对应通过结论。
 
 正式使用前请完成 [iPad 真机验收](IPAD_ACCEPTANCE.md)。
+
+## GitHub 正式发布验证
+
+2026-12-11，工作流 [#5](https://github.com/john0819/familyhealth/actions/runs/48814584367) 的校验、15 项逻辑 / 数据库测试、18 项浏览器测试及 Pages 部署全部通过，部署提交 `e544931`。测试运行在 Ubuntu 24.04 与官方 Playwright `v1.58.2-noble` 镜像。
+
+CI 兼容性修复：固定系统版本及预装浏览器环境；离线保存测试等待 IndexedDB 提交并关闭弹窗后再刷新，修复测试自身的保存竞争。没有跳过失败检查。
+
+正式入口为 https://john0819.github.io/familyhealth/。本机访问出现代理隧道错误，因此另由发布工作流中的 `verify-live` 在隔离浏览器检查正式 HTTPS、SW 缓存、虚构记录保存、断网重载、离线备注和趋势；结果以对应工作流及 `production-verification` 产物为准。真实 iPad 验收仍未完成。
