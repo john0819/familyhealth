@@ -18,6 +18,10 @@ jobs:
   verify:
     # Playwright 1.58.2 supports Ubuntu 24.04; ubuntu-latest may advance.
     runs-on: ubuntu-24.04
+    container:
+      # Match package-lock.json and keep browsers/system libraries preinstalled.
+      image: mcr.microsoft.com/playwright:v1.58.2-noble
+      options: --shm-size=1gb
     timeout-minutes: 20
     steps:
       - name: Check out source
@@ -33,8 +37,6 @@ jobs:
         run: npm run check
       - name: Test calendar logic and database transactions
         run: npm test
-      - name: Install browser for end-to-end tests
-        run: npx playwright install --with-deps chromium
       - name: Test browser workflows
         run: npm run test:e2e
       - name: Package static application only
