@@ -28,6 +28,8 @@ import {
 } from "./monitoring.js";
 import { plansPage, occurrenceRow } from "./plans.js";
 import { trendsPage } from "./trends.js";
+import { medicationGuidePage } from "./medication-guide.js";
+import { guideItems } from "./medication-guide-data.js";
 import {
   backupObject,
   validateBackup,
@@ -218,7 +220,10 @@ function dashboard() {
       card.append(
         el(
           "a",
-          { href: `#${kind}`, class: "button quiet" },
+          {
+            href: kind === "medication" ? "#medication-reminders" : `#${kind}`,
+            class: "button quiet",
+          },
           `还有 ${rows.length - 4} 项，查看全部`,
         ),
       );
@@ -281,6 +286,12 @@ function dashboard() {
         "div",
         { class: "stack" },
         reminderCard("medication", "周期用药提醒", "今天没有到期用药"),
+        el(
+          "a",
+          { class: "button secondary", href: "#medication" },
+          icon("medication", 22),
+          "查看每日与周期用药说明",
+        ),
         reminderCard("medical", "医疗日程提醒", "近期没有医院日程"),
         notes,
       ),
@@ -355,7 +366,7 @@ async function importBackup(file) {
       el(
         "p",
         {},
-        `${data.measurements.length} 条测量，${data.notes.length} 条身体备注，${data.occurrences.length} 条用药 / 日程操作`,
+        `${data.measurements.length} 条测量，${data.notes.length} 条身体备注，${data.occurrences.length} 条用药 / 日程操作，${guideItems(data).length} 项用药说明`,
       ),
       el(
         "p",
@@ -396,6 +407,7 @@ function csvExport() {
             ["notes", "身体备注"],
             ["medication", "用药操作历史"],
             ["medical", "医疗日程历史"],
+            ["medicationGuide", "用药说明（全部，不限日期）"],
           ],
           "measurements",
         ),
@@ -599,8 +611,11 @@ function render() {
   if (!ctx.data) return;
   const page = location.hash.slice(1) || "home";
   document.querySelectorAll("nav a").forEach((a) => {
-    a.classList.toggle("active", a.hash === `#${page}`);
-    if (a.hash === `#${page}`) a.setAttribute("aria-current", "page");
+    const active =
+      a.hash === `#${page}` ||
+      (page === "medication-reminders" && a.hash === "#medication");
+    a.classList.toggle("active", active);
+    if (active) a.setAttribute("aria-current", "page");
     else a.removeAttribute("aria-current");
   });
   let content;
@@ -623,16 +638,42 @@ function render() {
       title("健康趋势", "按原始测量记录，回看这段时间。"),
       trendsPage(ctx),
     );
-  else if (["medication", "medical"].includes(page))
+  else if (["medication", "medication-reminders"].includes(page))
     content = el(
       "div",
       {},
-      title(
-        page === "medication" ? "周期用药" : "医疗日程",
-        page === "medication"
-          ? "按医嘱管理特殊周期，实际完成单独记录。"
-          : "检查、复查与复诊，提前安排好。",
+      title("安心用药", "时间、用量和周期，随时看清楚。"),
+      el(
+        "div",
+        { class: "guide-tabs", "aria-label": "用药页面" },
+        el(
+          "a",
+          {
+            href: "#medication",
+            class: `button ${page === "medication" ? "primary" : "quiet"}`,
+            "aria-current": page === "medication" ? "page" : null,
+          },
+          "用药说明",
+        ),
+        el(
+          "a",
+          {
+            href: "#medication-reminders",
+            class: `button ${page === "medication-reminders" ? "primary" : "quiet"}`,
+            "aria-current": page === "medication-reminders" ? "page" : null,
+          },
+          "周期提醒与记录",
+        ),
       ),
+      page === "medication"
+        ? medicationGuidePage(ctx)
+        : plansPage(ctx, "medication"),
+    );
+  else if (page === "medical")
+    content = el(
+      "div",
+      {},
+      title("医疗日程", "检查、复查与复诊，提前安排好。"),
       plansPage(ctx, page),
     );
   else if (page === "settings") content = settingsPage();

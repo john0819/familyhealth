@@ -1,5 +1,10 @@
 import { STORES, keyFor } from "./db.js";
 import { validDate } from "./dates.js";
+import {
+  GUIDE_KEY,
+  validateGuide,
+  guideItems,
+} from "./medication-guide-data.js";
 export const backupObject = (data) => ({
   format: "family-health-backup",
   schemaVersion: 1,
@@ -273,6 +278,8 @@ export function validateBackup(b) {
   }
   check(typeof tz === "string", "时区缺失");
   const bi = d.settings.find((x) => x.key === "backupInterval")?.value;
+  const guide = d.settings.find((x) => x.key === GUIDE_KEY);
+  if (guide) validateGuide(guide.value);
   check(Number.isInteger(bi) && bi >= 1 && bi <= 365, "备份间隔");
   const last = d.settings.find((x) => x.key === "lastBackupExportAt")?.value;
   if (last !== undefined)
@@ -297,6 +304,29 @@ export function csvCell(value) {
 export const csv = (rows) =>
   "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 export function csvRows(data, category, from, to) {
+  if (category === "medicationGuide")
+    return [
+      [
+        "分类",
+        "药物名称",
+        "每次用量",
+        "具体时间",
+        "服用时机",
+        "周期安排",
+        "特别说明",
+        "是否展示",
+      ],
+      ...guideItems(data).map((r) => [
+        r.kind === "daily" ? "每日" : "周期",
+        r.name,
+        r.dose,
+        r.time,
+        r.timing,
+        r.schedule,
+        r.note,
+        r.active ? "是" : "否",
+      ]),
+    ];
   const inside = (date) => (!from || date >= from) && (!to || date <= to);
   if (category === "measurements")
     return [

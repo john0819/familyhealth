@@ -1086,3 +1086,86 @@ th {
     transition: none;
   }
 }
+
+/* Medication instructions use the same quiet blue and neutral palette. */
+.guide-tabs {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 10px;
+  margin-bottom: 24px;
+}
+.guide-tabs .button {
+  flex: 1;
+}
+.guide-time-group {
+  margin-top: 28px;
+}
+.guide-time {
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  color: var(--accent);
+  font-size: 21px;
+  font-variant-numeric: tabular-nums;
+  margin: 0 0 14px;
+}
+.guide-items {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: 14px;
+}
+.guide-item {
+  min-width: 0;
+  padding: 20px;
+  border: 1px solid var(--line);
+  border-radius: 18px;
+  background: var(--subtle);
+  overflow-wrap: anywhere;
+}
+.guide-item:only-child {
+  grid-column: 1 / -1;
+}
+.guide-item-top {
+  display: flex;
+  align-items: start;
+  justify-content: space-between;
+  gap: 12px;
+}
+.guide-item h3 {
+  font-size: 22px;
+}
+.guide-dose {
+  font-size: 24px;
+  font-weight: 650;
+  margin: 8px 0;
+}
+.guide-schedule {
+  font-size: 19px;
+  white-space: pre-wrap;
+}
+.guide-manage {
+  margin-top: 16px;
+}
+.guide-manage summary {
+  font-size: 15px;
+  min-height: 44px;
+}
+.guide-inactive {
+  opacity: 0.8;
+  margin-top: 12px;
+}
+.guide-file {
+  display: none;
+}
+@media (max-width: 700px) {
+  .guide-items {
+    grid-template-columns: 1fr;
+  }
+  .guide-tabs .button {
+    font-size: 16px;
+    padding: 10px;
+  }
+  .guide-dose {
+    font-size: 22px;
+  }
+}

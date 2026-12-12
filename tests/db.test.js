@@ -80,6 +80,27 @@ test("full JSON roundtrip retains all stores, units, snapshots and record relati
     createdAt: at,
     updatedAt: at,
   });
+  d.settings.push({
+    key: "medicationGuide",
+    value: {
+      version: 1,
+      items: [
+        {
+          id: "fixture-guide",
+          kind: "daily",
+          name: "虚构药物说明",
+          dose: "测试单位与片数",
+          time: "07:30",
+          timing: "早餐前",
+          schedule: "",
+          note: "完整保留原文",
+          active: true,
+          createdAt: at,
+          updatedAt: at,
+        },
+      ],
+    },
+  });
   for (const kind of ["medication", "medical"]) {
     const planId = `fixture-${kind}-plan`,
       versionId = `fixture-${kind}-v1`;

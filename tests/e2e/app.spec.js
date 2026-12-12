@@ -107,11 +107,16 @@ test("custom project generates task and independent trend series", async ({
 });
 async function createPlan(page, kind = "medication", date = "2026-12-11") {
   await page
+    .locator("nav")
     .getByRole("link", {
       name: kind === "medication" ? "用药" : "日程",
       exact: false,
     })
     .click();
+  if (kind === "medication")
+    await page
+      .getByRole("link", { name: "周期提醒与记录", exact: true })
+      .click();
   await page
     .getByRole("button", {
       name: kind === "medication" ? "新增周期用药" : "新增医疗日程",
@@ -318,9 +323,9 @@ test("concurrent tabs completing the same instance produce one stored occurrence
 }) => {
   await createPlan(page);
   const other = await context.newPage();
-  await other.goto("./#medication");
+  await other.goto("./#medication-reminders");
   await expect(
-    other.getByRole("heading", { name: "周期用药", exact: true }),
+    other.getByRole("heading", { name: "安心用药", exact: true }),
   ).toBeVisible();
   await page
     .getByRole("button", { name: "记录用药", exact: true })
@@ -467,4 +472,144 @@ test("failed service worker installation leaves old offline release usable", asy
   } finally {
     await writeFile(path, original);
   }
+});
+
+test("medication instructions import preview, customization, offline persistence and separate reminders", async ({
+  page,
+  context,
+}) => {
+  await page.getByRole("link", { name: "查看每日与周期用药说明" }).click();
+  await expect(
+    page.getByRole("heading", { name: "每日用药", exact: true }),
+  ).toBeVisible();
+  const at = "2026-12-12T00:00:00Z";
+  const rows = [
+    {
+      id: "guide-fixture",
+      kind: "daily",
+      name: "虚构药物甲",
+      dose: "测试用量，保留单位",
+      time: "07:30",
+      timing: "早餐前",
+      schedule: "",
+      note: "<img src=x onerror=alert(1)>",
+      active: true,
+      createdAt: at,
+      updatedAt: at,
+    },
+    {
+      id: "periodic-fixture",
+      kind: "periodic",
+      name: "虚构周期药",
+      dose: "测试规格",
+      time: "",
+      timing: "",
+      schedule: "每周一天，待核对星期",
+      note: "条件安排，仅用于测试",
+      active: true,
+      createdAt: at,
+      updatedAt: at,
+    },
+  ];
+  const payload = {
+    format: "family-health-medication-guide",
+    version: 1,
+    items: rows,
+  };
+  await page.getByLabel("选择用药说明文件").setInputFiles({
+    name: "instructions.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(JSON.stringify(payload)),
+  });
+  await expect(dialog(page)).toContainText("核对导入的用药说明");
+  await expect(page.locator("main .guide-item")).toHaveCount(0);
+  await dialog(page).getByLabel("我已按现行医嘱核对，确认导入这些说明").check();
+  await dialog(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(page.locator("main .guide-item")).toHaveCount(2);
+  await expect(page.locator("main img")).toHaveCount(0);
+  await expect(page.getByText("07:30 · 早餐前", { exact: true })).toBeVisible();
+  const exported = page.waitForEvent("download");
+  await page.getByRole("button", { name: "导出用药说明", exact: true }).click();
+  const exportedData = JSON.parse(
+    await readFile(await (await exported).path(), "utf8"),
+  );
+  expect(exportedData.items).toEqual(rows);
+  await page
+    .getByLabel("选择用药说明文件")
+    .setInputFiles({
+      name: "invalid.json",
+      mimeType: "application/json",
+      buffer: Buffer.from(
+        JSON.stringify({ ...payload, items: [rows[0], rows[0]] }),
+      ),
+    });
+  await expect(page.getByRole("status")).toContainText(
+    "用药说明分类、状态或编号无效",
+  );
+  await expect(page.locator("main .guide-item")).toHaveCount(2);
+  for (const width of [1180, 768, 390]) {
+    await page.setViewportSize({ width, height: 1024 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/guide-${width}.png`,
+      fullPage: true,
+    });
+  }
+  await page.setViewportSize({ width: 1180, height: 900 });
+  const item = page.getByRole("article", {
+    name: "虚构药物甲用药说明",
+    exact: true,
+  });
+  await item.locator("summary").click();
+  await item.getByRole("button", { name: "修改说明" }).click();
+  await dialog(page)
+    .getByLabel("每次用量（保留单位与片数）")
+    .fill("修改后的虚构用量");
+  await dialog(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await expect(
+    page.getByText("修改后的虚构用量", { exact: true }),
+  ).toBeVisible();
+  await page
+    .locator("#offline-status")
+    .filter({ hasText: "离线可用" })
+    .waitFor();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(
+    page.getByText("修改后的虚构用量", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "周期提醒与记录", exact: true }).click();
+  await expect(
+    page.getByText("还没有特殊周期用药计划，请按医嘱添加。", { exact: true }),
+  ).toBeVisible();
+  await page.getByRole("link", { name: "用药说明", exact: true }).click();
+  await page
+    .getByRole("button", { name: "＋ 新增每日用药", exact: true })
+    .click();
+  await dialog(page).getByLabel("药物名称", { exact: true }).fill("新增虚构药");
+  await dialog(page).getByLabel("每次用量（保留单位与片数）").fill("测试填写");
+  await dialog(page).getByLabel("服用时机", { exact: true }).fill("晚餐后");
+  await dialog(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  const added = page.getByRole("article", {
+    name: "新增虚构药用药说明",
+    exact: true,
+  });
+  await added.locator("summary").click();
+  await added.getByRole("button", { name: "隐藏", exact: true }).click();
+  await expect(page.getByText("已隐藏的说明（1）")).toBeVisible();
+  await page.getByText("已隐藏的说明（1）").click();
+  await added.locator("summary").click();
+  await added.getByRole("button", { name: "重新展示" }).click();
+  await expect(page.getByText("已隐藏的说明（1）")).toHaveCount(0);
+  await added.locator("summary").click();
+  page.once("dialog", (d) => d.accept());
+  await added.getByRole("button", { name: "删除说明" }).click();
+  await expect(added).toHaveCount(0);
 });

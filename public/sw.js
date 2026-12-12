@@ -1,5 +1,5 @@
 // Bump RELEASE for every resource change. One active worker serves one complete release.
-const RELEASE = "1.0.0-8";
+const RELEASE = "1.0.0-9";
 const PREFIX = `family-health:${new URL(self.registration.scope).pathname}:`;
 const CACHE = PREFIX + RELEASE;
 const ASSETS = [
@@ -21,6 +21,8 @@ const ASSETS = [
   "./js/monitoring.js",
   "./js/plans.js",
   "./js/trends.js",
+  "./js/medication-guide.js",
+  "./js/medication-guide-data.js",
 ];
 self.addEventListener("install", (event) =>
   event.waitUntil(
