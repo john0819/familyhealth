@@ -14,3 +14,10 @@ const sw = await readFile("public/sw.js", "utf8");
 for (const f of await readdir("public/js"))
   if (!sw.includes(`./js/${f}`)) throw Error(`Missing precache: ${f}`);
 console.log("JavaScript syntax and precache inventory OK");
+
+const app = await readFile("public/js/app.js", "utf8");
+if (
+  app.match(/const APP_RELEASE = "([^"]+)"/)?.[1] !==
+  sw.match(/const RELEASE = "([^"]+)"/)?.[1]
+)
+  throw Error("APP_RELEASE and service worker RELEASE must match");

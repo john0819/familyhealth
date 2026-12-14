@@ -82,7 +82,7 @@ iPad 尚未实测，按 [真机验收清单](docs/IPAD_ACCEPTANCE.md) 完成验�
 
 ## 程序更新
 
-每次修改 `public/` 资源后，提高 `public/sw.js` 的 `RELEASE` 字符串，再发布。新版本完整预缓存成功才会等待激活；用户保存输入后在设置页点「保存输入后更新程序」。失败保留旧版。请关闭其他正在编辑的标签页后更新。
+每次修改 `public/` 资源后，同步提高 `public/sw.js` 的 `RELEASE` 和 `public/js/app.js` 的 `APP_RELEASE` 字符串，再发布。新版本完整预缓存成功才会等待激活；用户保存输入后在设置页点「保存输入后更新程序」。失败保留旧版。请关闭其他正在编辑的标签页后更新。
 
 为了保证 HTML、CSS、JS 版本一致，受 Service Worker 控制后的导航使用同一版本缓存入口。更新由浏览器获取新的 SW 后提示，不以单次导航网络结果替换 HTML。实现与取舍见 [技术决策](docs/DECISIONS.md)，离线机制参考 [MDN 官方说明](https://developer.mozilla.org/en-US/docs/Web/API/Service_Worker_API/Using_Service_Workers)。升级数据库 schema 时，另写非破坏迁移与对应测试；资源更新不删除 IndexedDB。
 

@@ -44,3 +44,11 @@ Pages 网页通常可由知道网址的人访问；其他人打开得到自己�
 - 所有记录仅存设备时仍有丢失风险，定期将 JSON 备份复制到可信的其他设备。
 
 参考：[GitHub Pages 自定义发布工作流](https://docs.github.com/en/pages/getting-started-with-github-pages/using-custom-workflows-with-github-pages)、[发布源设置](https://docs.github.com/en/pages/getting-started-with-github-pages/configuring-a-publishing-source-for-your-github-pages-site)、[Apple 主屏幕安装](https://support.apple.com/en-gb/guide/ipad/ipad8f1f7a29/ipados)。
+
+## 已安装图标与 Safari 看见不同数据时
+
+iPad 的主屏幕应用与 Safari 网页可能使用独立的数据容器和 Service Worker。网页里没有主屏幕记录，不等于记录丢失；更新 Safari 也不会直接更新主屏幕应用。始终先在有记录的入口导出完整 JSON 备份，继续使用原图标，避免清除网站数据或删除重装。
+
+旧版更新按钮只在发现待激活版本时出现：联网打开原图标 → 设置 → 安装与离线 → 检查离线与更新状态，等待资源准备后回首页，再进设置；必要时从后台关闭原应用再从同一图标打开。新修订 `1.0.0-12` 已改为主动检查并动态显示按钮，设置页可查看入口、记录数量和程序版本。新旧入口不自动同步，不要用空白入口的备份覆盖有记录的入口。
+
+参考：[Apple 关于主屏幕应用独立存储的说明](https://developer.apple.com/videos/play/wwdc2023/10120/?time=190)。

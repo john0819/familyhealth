@@ -40,12 +40,15 @@ import {
   csvRows,
   download,
 } from "./backup.js";
+const APP_RELEASE = "1.0.0-12";
 const main = document.getElementById("main");
 for (const link of document.querySelectorAll("[data-icon]"))
   link.prepend(icon(link.dataset.icon, 22));
 let offlineReady = false,
   waitingWorker = null,
   updateRequested = false;
+let offlineRegistration = null,
+  registrationPromise = null;
 const channel =
   "BroadcastChannel" in window
     ? new BroadcastChannel("family-health-changes")
@@ -564,16 +567,40 @@ function settingsPage() {
     button(
       "检查离线与更新状态",
       async () => {
-        await registerOffline();
+        const registration = await registerOffline();
+        if (!registration) throw Error("当前浏览器不支持程序更新");
+        if (!navigator.onLine)
+          throw Error("暂时无法检查新版本，请联网后重试；已保存的记录不受影响");
+        try {
+          await registration.update();
+        } catch {
+          throw Error("暂时无法检查新版本，请联网后重试；已保存的记录不受影响");
+        }
+        await refreshOfflineState();
         toast(
-          offlineReady ? "离线程序资源已就绪" : "暂未就绪，请联网刷新后重试",
+          registration.waiting
+            ? "新版本已准备好，请点击下方更新按钮"
+            : registration.installing
+              ? "正在下载新版本，准备好后会显示更新按钮"
+              : "已检查更新，当前暂无待安装的新版本",
         );
       },
       "quiet",
     ),
   );
-  if (waitingWorker)
-    offline.append(button("保存输入后更新程序", activateUpdate, "primary"));
+  offline.append(
+    el(
+      "p",
+      { class: "muted" },
+      `当前入口：${navigator.standalone || matchMedia("(display-mode: standalone)").matches ? "主屏幕应用" : "浏览器网页"} · 本入口已保存 ${ctx.data.measurements.length} 条测量、${ctx.data.notes.length} 条身体备注、${guideItems(ctx.data).length} 项用药说明、${notebookItems(ctx.data).length} 篇记事。`,
+    ),
+  );
+  const updateControls = el("div", {
+    id: "offline-update-controls",
+    "aria-live": "polite",
+  });
+  offline.append(updateControls);
+  fillUpdateControls(updateControls);
   return el(
     "div",
     { class: "stack" },
@@ -584,7 +611,7 @@ function settingsPage() {
     offline,
     section(
       "关于家庭健康",
-      el("p", {}, "版本 1.0.0 · 单人档案 · 离线优先"),
+      el("p", {}, `程序版本 ${APP_RELEASE} · 单人档案 · 离线优先`),
       el(
         "p",
         { class: "muted" },
@@ -771,50 +798,68 @@ function activateUpdate() {
     waitingWorker?.postMessage("ACTIVATE");
   }
 }
+function fillUpdateControls(
+  container = document.getElementById("offline-update-controls"),
+) {
+  if (!container) return;
+  container.replaceChildren(
+    ...(waitingWorker
+      ? [button("保存输入后更新程序", activateUpdate, "primary")]
+      : []),
+  );
+}
+async function refreshOfflineState() {
+  const previous = waitingWorker;
+  waitingWorker = offlineRegistration?.waiting || null;
+  if (navigator.serviceWorker.controller) {
+    const prefix = `family-health:${new URL("./", location.href).pathname}:`;
+    offlineReady = (await caches.keys()).some((k) => k.startsWith(prefix));
+  }
+  document.getElementById("offline-status").textContent = waitingWorker
+    ? "有新版本 · 请到设置更新"
+    : offlineReady
+      ? "● 离线可用 · 数据仅存本机"
+      : "离线资源尚未准备完成";
+  fillUpdateControls();
+  if (waitingWorker && previous !== waitingWorker)
+    toast("新版本已准备好，请保存输入后到设置更新");
+}
 async function registerOffline() {
-  const status = document.getElementById("offline-status");
   if (!("serviceWorker" in navigator)) {
-    status.textContent = "当前浏览器不支持离线安装";
+    document.getElementById("offline-status").textContent =
+      "当前浏览器不支持离线安装";
     return;
   }
-  const registration = await navigator.serviceWorker.register("./sw.js");
-  const check = async () => {
-    if (!navigator.serviceWorker.controller) return;
-    const cacheKeys = await caches.keys(),
-      prefix = `family-health:${new URL("./", location.href).pathname}:`;
-    offlineReady = cacheKeys.some((k) => k.startsWith(prefix));
-    status.textContent = waitingWorker
-      ? "有新版本 · 请到设置更新"
-      : offlineReady
-        ? "● 离线可用 · 数据仅存本机"
-        : "离线资源尚未准备完成";
-  };
-  const update = () => {
-    waitingWorker = registration.waiting;
-    if (waitingWorker) {
-      status.textContent = "有新版本 · 请到设置更新";
-      toast("新版本已准备好，请保存输入后到设置更新");
-    }
-  };
-  update();
-  registration.addEventListener("updatefound", () => {
-    const worker = registration.installing;
-    worker?.addEventListener("statechange", async () => {
-      if (worker.state === "installed") {
-        await check();
-        update();
-      }
+  if (offlineRegistration) {
+    await refreshOfflineState();
+    return offlineRegistration;
+  }
+  if (!registrationPromise)
+    registrationPromise = (async () => {
+      offlineRegistration = await navigator.serviceWorker.register("./sw.js");
+      const observe = (worker) => {
+        if (!worker) return;
+        worker.addEventListener("statechange", () => {
+          if (["installed", "activated", "redundant"].includes(worker.state))
+            refreshOfflineState().catch((e) => toast(e.message, true));
+        });
+      };
+      observe(offlineRegistration.installing);
+      offlineRegistration.addEventListener("updatefound", () =>
+        observe(offlineRegistration.installing),
+      );
+      navigator.serviceWorker.addEventListener("controllerchange", () => {
+        if (updateRequested) location.reload();
+        else refreshOfflineState().catch((e) => toast(e.message, true));
+      });
+      await refreshOfflineState();
+      return offlineRegistration;
+    })().catch((e) => {
+      registrationPromise = null;
+      offlineRegistration = null;
+      throw e;
     });
-  });
-  navigator.serviceWorker.addEventListener("controllerchange", () => {
-    if (updateRequested) location.reload();
-    else {
-      waitingWorker = registration.waiting;
-      check();
-    }
-  });
-  await check();
-  return registration;
+  return registrationPromise;
 }
 await boot();
 registerOffline().catch(() => {

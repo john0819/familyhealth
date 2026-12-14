@@ -378,6 +378,10 @@ test("new service worker waits for explicit update and preserves IndexedDB", asy
     (await import("./js/db.js")).readAll(),
   );
   await expect(page.locator("#offline-status")).toContainText("离线可用");
+  await page.getByRole("link", { name: "设置", exact: true }).click();
+  await expect(
+    page.getByRole("button", { name: "保存输入后更新程序", exact: true }),
+  ).toHaveCount(0);
   const path = "public/sw.js",
     original = await readFile(path, "utf8");
   try {
@@ -388,14 +392,16 @@ test("new service worker waits for explicit update and preserves IndexedDB", asy
         'const RELEASE = "test-update";',
       ),
     );
-    await page.evaluate(async () => {
-      const r = await navigator.serviceWorker.getRegistration();
-      await r.update();
-    });
+    await page
+      .getByRole("button", { name: "检查离线与更新状态", exact: true })
+      .click();
     await expect(page.locator("#offline-status")).toContainText("有新版本", {
       timeout: 15000,
     });
-    await page.getByRole("link", { name: "设置", exact: true }).click();
+    // Stay on Settings: installation must insert the button without navigating away.
+    await expect(
+      page.getByRole("button", { name: "保存输入后更新程序", exact: true }),
+    ).toBeVisible();
     page.once("dialog", (d) => d.accept());
     await Promise.all([
       page.waitForEvent("load"),
@@ -812,4 +818,29 @@ test("notebook custom text, search, offline editing, archive and complete backup
   page.once("dialog", (d) => d.accept());
   await note.getByRole("button", { name: "删除记事" }).click();
   await expect(note).toHaveCount(0);
+});
+
+test("failed update check preserves the offline app and data in the current entry", async ({
+  page,
+  context,
+}) => {
+  await bloodPressure(page);
+  await page.getByRole("link", { name: "设置", exact: true }).click();
+  await expect(
+    page.getByText(/当前入口：浏览器网页 · 本入口已保存 1 条测量/),
+  ).toBeVisible();
+  await expect(page.locator("#offline-status")).toContainText("离线可用");
+  await context.setOffline(true);
+  await page
+    .getByRole("button", { name: "检查离线与更新状态", exact: true })
+    .click();
+  await expect(page.getByRole("status")).toContainText("暂时无法检查新版本");
+  await expect(page.locator("#offline-status")).toContainText("离线可用");
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "首页", exact: true })
+    .click();
+  await expect(page.getByText("已完成 1 / 4", { exact: true })).toBeVisible();
+  await page.reload();
+  await expect(page.getByText("已完成 1 / 4", { exact: true })).toBeVisible();
 });
