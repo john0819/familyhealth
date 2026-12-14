@@ -9,45 +9,65 @@ const statuses = {
   deferred: "已暂缓",
   pending: "未完成",
 };
-function eventDetails(o) {
-  modal("日历事项详情", (body) =>
-    body.append(
-      el(
-        "div",
-        { class: "stack" },
-        pill(eventLabel(o)),
-        el("h3", {}, o.snapshot.name),
-        el(
-          "p",
-          {},
-          `${o.scheduledDate}${o.snapshot.time ? " · " + o.snapshot.time : " · 未填写具体时间"}`,
-        ),
-        o.originalDate !== o.scheduledDate
-          ? el("p", { class: "muted" }, `原定 ${o.originalDate}，本次已改期`)
-          : null,
-        el("p", {}, statuses[o.status] || "未完成"),
-        o.snapshot.doseText
-          ? el("p", { class: "note-text" }, o.snapshot.doseText)
-          : null,
-        o.snapshot.hospitalText
-          ? el("p", { class: "note-text" }, o.snapshot.hospitalText)
-          : null,
-        o.snapshot.note
-          ? el("p", { class: "note-text" }, o.snapshot.note)
-          : null,
-        o.note ? el("p", { class: "note-text" }, `本次备注：${o.note}`) : null,
-        el(
-          "a",
-          {
-            class: "button secondary",
-            href: o.kind === "medical" ? "#medical" : "#medication-reminders",
-          },
-          "前往管理计划",
-        ),
-      ),
-    ),
+function dayDetails(date, rows) {
+  return modal(
+    `${Number(date.slice(5, 7))}月${Number(date.slice(8))}日的安排`,
+    (body) => {
+      if (!rows.length) body.append(empty("这一天没有已安排的事项。"));
+      for (const o of rows)
+        body.append(
+          el(
+            "article",
+            { class: "calendar-event" },
+            el(
+              "div",
+              { class: "calendar-event-meta" },
+              pill(eventLabel(o)),
+              pill(statuses[o.status] || "未完成", "gray"),
+            ),
+            el("h3", {}, o.snapshot.name),
+            el(
+              "p",
+              {},
+              `${o.scheduledDate}${o.snapshot.time ? " · " + o.snapshot.time : " · 时间待定"}`,
+            ),
+            o.originalDate !== o.scheduledDate
+              ? el(
+                  "p",
+                  { class: "muted" },
+                  `原定 ${o.originalDate}，本次已改期`,
+                )
+              : null,
+            o.snapshot.doseText
+              ? el("p", { class: "note-text" }, o.snapshot.doseText)
+              : null,
+            o.snapshot.hospitalText
+              ? el("p", { class: "note-text" }, o.snapshot.hospitalText)
+              : null,
+            o.snapshot.note
+              ? el("p", { class: "note-text" }, o.snapshot.note)
+              : null,
+            o.note
+              ? el("p", { class: "note-text" }, `本次备注：${o.note}`)
+              : null,
+            el(
+              "a",
+              {
+                class: "button quiet",
+                href:
+                  o.kind === "medical" ? "#medical" : "#medication-reminders",
+              },
+              "前往管理计划",
+            ),
+          ),
+        );
+    },
   );
 }
+const shortLabel = (o) =>
+  o.kind === "medication"
+    ? "用药"
+    : { 医疗日程: "就诊", 其他日程: "其他" }[eventLabel(o)] || eventLabel(o);
 export function calendarCard(ctx) {
   viewingMonth ||= ctx.today().slice(0, 7);
   selectedDate ||= ctx.today();
@@ -122,14 +142,17 @@ export function calendarCard(ctx) {
         );
         continue;
       }
-      const rows = grouped.get(date) || [],
-        medical = rows.some((o) => o.kind === "medical"),
-        medication = rows.some((o) => o.kind === "medication");
+      const rows = grouped.get(date) || [];
       const day = button(
         "",
         () => {
           selectedDate = date;
           draw();
+          dayDetails(date, rows).addEventListener("close", () =>
+            root
+              .querySelector(`[data-date="${date}"]`)
+              ?.focus({ preventScroll: true }),
+          );
         },
         `calendar-day${date === ctx.today() ? " is-today" : ""}${date === selectedDate ? " is-selected" : ""}`,
       );
@@ -139,14 +162,52 @@ export function calendarCard(ctx) {
       );
       day.setAttribute("aria-pressed", String(date === selectedDate));
       if (date === ctx.today()) day.setAttribute("aria-current", "date");
+      day.dataset.date = date;
+      day.setAttribute(
+        "aria-description",
+        rows
+          .map(
+            (o) =>
+              `${eventLabel(o)}：${o.snapshot.name}${o.status === "completed" ? "（已完成）" : ""}`,
+          )
+          .join("；"),
+      );
+      const preview = [
+        ...new Map(rows.map((o) => [shortLabel(o), o])).values(),
+      ].slice(0, 2);
+      for (const o of rows)
+        if (preview.length < 2 && !preview.includes(o)) preview.push(o);
       day.append(
-        el("span", {}, String(Number(date.slice(8)))),
         el(
           "span",
-          { class: "calendar-marks", "aria-hidden": "true" },
-          medical ? el("i", { class: "calendar-mark medical" }) : null,
-          medication ? el("i", { class: "calendar-mark medication" }) : null,
-          rows.length ? el("small", {}, String(rows.length)) : null,
+          { class: "calendar-day-number" },
+          String(Number(date.slice(8))),
+        ),
+        el(
+          "span",
+          { class: "calendar-day-events", "aria-hidden": "true" },
+          preview.map((o) =>
+            el(
+              "span",
+              {
+                class: `calendar-chip ${o.kind}${o.status === "completed" ? " is-done" : ""}`,
+                title: `${eventLabel(o)} · ${o.snapshot.name}`,
+              },
+              el(
+                "span",
+                { class: "calendar-chip-kind" },
+                `${o.status === "completed" ? "✓" : ""}${shortLabel(o)}`,
+              ),
+              el("span", { class: "calendar-chip-name" }, o.snapshot.name),
+            ),
+          ),
+          rows.length > preview.length
+            ? el(
+                "small",
+                { class: "calendar-more" },
+                `+${rows.length - preview.length}项`,
+              )
+            : null,
         ),
       );
       days.append(day);
@@ -166,53 +227,13 @@ export function calendarCard(ctx) {
         el("span", {}, `本月 ${events.length} 项`),
       ),
     );
-    const list = el(
-      "section",
-      { class: "calendar-agenda", "aria-label": "所选日期安排" },
-      el(
-        "h3",
-        {},
-        `${Number(selectedDate.slice(5, 7))}月${Number(selectedDate.slice(8))}日${selectedDate === ctx.today() ? " · 今天" : ""}`,
-      ),
-    );
-    const selected = grouped.get(selectedDate) || [];
-    for (const o of selected) {
-      const item = button("", () => eventDetails(o), "calendar-event");
-      item.append(
-        el(
-          "span",
-          { class: "calendar-event-meta" },
-          pill(eventLabel(o)),
-          el("span", {}, o.snapshot.time || "时间待定"),
-          o.status === "completed" ? pill("已完成", "gray") : null,
-        ),
-        el("strong", {}, o.snapshot.name),
-        ...(o.snapshot.hospitalText
-          ? [el("span", { class: "muted" }, o.snapshot.hospitalText)]
-          : []),
-      );
-      list.append(item);
-    }
-    if (!selected.length) list.append(empty("这一天没有已安排的事项。"));
-    list.append(
-      el(
-        "div",
-        { class: "actions" },
-        el("a", { class: "button quiet", href: "#medical" }, "管理医疗日程"),
-        el(
-          "a",
-          { class: "button quiet", href: "#medication-reminders" },
-          "管理周期用药",
-        ),
-      ),
-    );
     root.replaceChildren(
       header,
-      el("div", { class: "calendar-layout" }, calendar, list),
+      calendar,
       el(
         "p",
         { class: "footnote" },
-        "根据已设置的计划显示，改期跟随本次日期；已取消或跳过的不标记。用药说明中尚未设置日期的内容不会自动加入日历。",
+        "日期格直接显示事项标签，点击日期查看完整名称、时间与备注；✓ 表示已完成。已取消或跳过的不标记，未设置日期的用药说明不会自动加入。",
       ),
     );
   };

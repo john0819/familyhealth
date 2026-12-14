@@ -1,5 +1,5 @@
 // Bump RELEASE for every resource change. One active worker serves one complete release.
-const RELEASE = "1.0.0-10";
+const RELEASE = "1.0.0-11";
 const PREFIX = `family-health:${new URL(self.registration.scope).pathname}:`;
 const CACHE = PREFIX + RELEASE;
 const ASSETS = [

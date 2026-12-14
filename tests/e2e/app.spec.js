@@ -647,20 +647,21 @@ test("home calendar marks both plan kinds, follows rescheduling and browses mont
     .getByRole("link", { name: "首页", exact: true })
     .click();
   const calendar = page.getByRole("region", { name: "日历安排", exact: true });
-  await calendar
-    .getByRole("button", { name: "2026-12-14，2 项安排", exact: true })
-    .click();
-  await expect(
-    calendar.getByRole("region", { name: "所选日期安排" }),
-  ).toContainText("虚构复查");
-  await expect(
-    calendar.getByRole("region", { name: "所选日期安排" }),
-  ).toContainText("虚构测试药");
-  await calendar
-    .locator(".calendar-event")
-    .filter({ hasText: "虚构复查" })
-    .click();
-  await expect(dialog(page)).toContainText("日历事项详情");
+  const marked = calendar.getByRole("button", {
+    name: "2026-12-14，2 项安排",
+    exact: true,
+  });
+  await expect(marked.locator(".calendar-chip")).toHaveCount(2);
+  await expect(marked).toContainText("检查");
+  await expect(marked).toContainText("用药");
+  await expect(marked.locator(".calendar-chip-name")).toContainText([
+    "虚构测试药",
+    "虚构复查",
+  ]);
+  await marked.click();
+  await expect(dialog(page)).toContainText("12月14日的安排");
+  await expect(dialog(page)).toContainText("虚构复查");
+  await expect(dialog(page)).toContainText("虚构测试药");
   await expect(dialog(page)).not.toContainText("null");
   await expect(
     dialog(page).getByRole("button", { name: "保存", exact: true }),
@@ -684,9 +685,8 @@ test("home calendar marks both plan kinds, follows rescheduling and browses mont
   await calendar
     .getByRole("button", { name: "2026-12-16，1 项安排", exact: true })
     .click();
-  await expect(
-    calendar.getByRole("region", { name: "所选日期安排" }),
-  ).toContainText("虚构复查");
+  await expect(dialog(page)).toContainText("虚构复查");
+  await dialog(page).getByRole("button", { name: "返回", exact: true }).click();
   for (const width of [1180, 768, 390]) {
     await page.setViewportSize({ width, height: 1024 });
     expect(
@@ -709,6 +709,23 @@ test("home calendar marks both plan kinds, follows rescheduling and browses mont
       exact: true,
     }),
   ).toHaveAttribute("aria-pressed", "true");
+  await createPlan(page, "medical", "2026-12-14");
+  await createPlan(page, "medical", "2026-12-14");
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "首页", exact: true })
+    .click();
+  const busyDay = calendar.getByRole("button", {
+    name: "2026-12-14，3 项安排",
+    exact: true,
+  });
+  await expect(busyDay.locator(".calendar-chip")).toHaveCount(2);
+  await expect(busyDay.locator(".calendar-more")).toHaveText("+1项");
+  await expect(busyDay.locator(".calendar-chip.medical")).toBeVisible();
+  await expect(busyDay.locator(".calendar-chip.medication")).toBeVisible();
+  await busyDay.click();
+  await expect(dialog(page).locator(".calendar-event")).toHaveCount(3);
+  await dialog(page).getByRole("button", { name: "返回", exact: true }).click();
 });
 test("notebook custom text, search, offline editing, archive and complete backup restore", async ({
   page,
