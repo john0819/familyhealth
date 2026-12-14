@@ -50,7 +50,7 @@ iPad 尚未实测，按 [真机验收清单](docs/IPAD_ACCEPTANCE.md) 完成验�
 
 正式网址：**https://john0819.github.io/familyhealth/**。源代码仓库：[john0819/familyhealth](https://github.com/john0819/familyhealth)。家人使用无需登录 GitHub。
 
-已通过 SSH 推送完整项目，Pages Source 使用 **GitHub Actions**。推送 `main` 后先执行语法检查、21 项逻辑 / 数据库测试和 21 项浏览器测试，再仅发布 `public/`。首次成功部署见 [运行 #5](https://github.com/john0819/familyhealth/actions/runs/48814584367)。另增加部署后的正式网址离线保存检查。
+已通过 SSH 推送完整项目，Pages Source 使用 **GitHub Actions**。推送 `main` 后先执行语法检查、21 项逻辑 / 数据库测试和 22 项浏览器测试，再仅发布 `public/`。首次成功部署见 [运行 #5](https://github.com/john0819/familyhealth/actions/runs/48814584367)。另增加部署后的正式网址离线保存检查。
 
 源代码公开，健康记录仍只存使用设备。正式页面已在电脑浏览器打开，并显示「离线可用」。访问过程曾短暂出现代理连接错误，iPad 仍需用家庭实际网络验证。安装和更新步骤见 [GitHub 发布与 iPad 安装](docs/GITHUB_PAGES.md)。
 
