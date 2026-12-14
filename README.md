@@ -16,6 +16,8 @@ npm start
 
 ## 已实现
 
+- 首页日历：按月标记医疗日程和周期用药，点击日期查看详情；跟随改期，完成状态保留，支持离线翻月，仅展示既有计划。
+- 记事本：标题、全文和自定义分类，支持搜索、置顶、归档恢复与确认删除；本地保存，完整 JSON 与 CSV 导出。
 - 今天：4 项默认日任务、血氧快捷记录、体重每周最低 2 次 / 目标 3 次；无预填实际健康记录。
 - 监测：血压与心率合并录入，支持部分保存、补全、额外测量、补录时间、修改与确认删除；6 类默认指标组织为 5 个录入项目。
 - 自定义：多个数值字段、单位和精度、多个可选时间的时段，每日 / 指定星期 / 每周目标 / 间隔天数 / 按需，首页和趋势开关，停用保留历史。
@@ -48,7 +50,7 @@ iPad 尚未实测，按 [真机验收清单](docs/IPAD_ACCEPTANCE.md) 完成验�
 
 正式网址：**https://john0819.github.io/familyhealth/**。源代码仓库：[john0819/familyhealth](https://github.com/john0819/familyhealth)。家人使用无需登录 GitHub。
 
-已通过 SSH 推送完整项目，Pages Source 使用 **GitHub Actions**。推送 `main` 后先执行语法检查、17 项逻辑 / 数据库测试和 19 项浏览器测试，再仅发布 `public/`。首次成功部署见 [运行 #5](https://github.com/john0819/familyhealth/actions/runs/48814584367)。另增加部署后的正式网址离线保存检查。
+已通过 SSH 推送完整项目，Pages Source 使用 **GitHub Actions**。推送 `main` 后先执行语法检查、21 项逻辑 / 数据库测试和 21 项浏览器测试，再仅发布 `public/`。首次成功部署见 [运行 #5](https://github.com/john0819/familyhealth/actions/runs/48814584367)。另增加部署后的正式网址离线保存检查。
 
 源代码公开，健康记录仍只存使用设备。正式页面已在电脑浏览器打开，并显示「离线可用」。访问过程曾短暂出现代理连接错误，iPad 仍需用家庭实际网络验证。安装和更新步骤见 [GitHub 发布与 iPad 安装](docs/GITHUB_PAGES.md)。
 

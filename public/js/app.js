@@ -30,6 +30,9 @@ import { plansPage, occurrenceRow } from "./plans.js";
 import { trendsPage } from "./trends.js";
 import { medicationGuidePage } from "./medication-guide.js";
 import { guideItems } from "./medication-guide-data.js";
+import { calendarCard } from "./calendar.js";
+import { notebookPage, notebookCard } from "./notebook.js";
+import { notebookItems } from "./notebook-data.js";
 import {
   backupObject,
   validateBackup,
@@ -278,9 +281,10 @@ function dashboard() {
         el("span", { class: "welcome-cloud" }),
       ),
     ),
+    calendarCard(ctx),
     el(
       "div",
-      { class: "grid" },
+      { class: "grid dashboard-grid" },
       monitoring,
       el(
         "div",
@@ -294,6 +298,7 @@ function dashboard() {
         ),
         reminderCard("medical", "医疗日程提醒", "近期没有医院日程"),
         notes,
+        notebookCard(ctx),
       ),
     ),
     backupDue()
@@ -366,7 +371,7 @@ async function importBackup(file) {
       el(
         "p",
         {},
-        `${data.measurements.length} 条测量，${data.notes.length} 条身体备注，${data.occurrences.length} 条用药 / 日程操作，${guideItems(data).length} 项用药说明`,
+        `${data.measurements.length} 条测量，${data.notes.length} 条身体备注，${data.occurrences.length} 条用药 / 日程操作，${guideItems(data).length} 项用药说明，${notebookItems(data).length} 篇记事`,
       ),
       el(
         "p",
@@ -408,6 +413,7 @@ function csvExport() {
             ["medication", "用药操作历史"],
             ["medical", "医疗日程历史"],
             ["medicationGuide", "用药说明（全部，不限日期）"],
+            ["notebook", "记事本（全部，不限日期）"],
           ],
           "measurements",
         ),
@@ -677,6 +683,13 @@ function render() {
       plansPage(ctx, page),
     );
   else if (page === "settings") content = settingsPage();
+  else if (page === "notebook")
+    content = el(
+      "div",
+      {},
+      title("记事本", "值得记住的事，随时回来看看。"),
+      notebookPage(ctx),
+    );
   else content = dashboard();
   main.replaceChildren(content);
 }

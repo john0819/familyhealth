@@ -142,14 +142,19 @@ export function monitorTasks(data, today) {
   tasks.sort((a, b) => slotOrder(a).localeCompare(slotOrder(b)));
   return { tasks, quick };
 }
-export function occurrences(data, kind, today, { windowOnly = false } = {}) {
+export function occurrences(
+  data,
+  kind,
+  today,
+  { windowOnly = false, from, to } = {},
+) {
   const rows = new Map();
   for (const v of data[`${kind}PlanVersions`]) {
     const plan = data[`${kind}Plans`].find((p) => p.id === v.planId);
     if (!plan) continue;
     // Closed versions still supply unresolved instances before their closing date.
-    const until = addDays(today, windowOnly ? v.leadDays : 365);
-    for (const d of datesFor(v, v.effectiveFrom, until)) {
+    const until = to || addDays(today, windowOnly ? v.leadDays : 365);
+    for (const d of datesFor(v, from || v.effectiveFrom, until)) {
       const instanceKey = `${kind}:${v.id}:${d}`;
       rows.set(instanceKey, {
         instanceKey,
@@ -181,9 +186,11 @@ export function occurrences(data, kind, today, { windowOnly = false } = {}) {
   return [...rows.values()]
     .filter(
       (o) =>
-        !windowOnly ||
-        (!["completed", "skipped", "cancelled"].includes(o.status) &&
-          o.scheduledDate <= addDays(today, o.v?.leadDays || 0)),
+        (!from || o.scheduledDate >= from) &&
+        (!to || o.scheduledDate <= to) &&
+        (!windowOnly ||
+          (!["completed", "skipped", "cancelled"].includes(o.status) &&
+            o.scheduledDate <= addDays(today, o.v?.leadDays || 0))),
     )
     .sort(
       (a, b) =>

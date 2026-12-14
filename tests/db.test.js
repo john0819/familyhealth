@@ -81,6 +81,24 @@ test("full JSON roundtrip retains all stores, units, snapshots and record relati
     updatedAt: at,
   });
   d.settings.push({
+    key: "notebook",
+    value: {
+      version: 1,
+      items: [
+        {
+          id: "fixture-notebook",
+          title: "虚构注意事项",
+          body: "换行\n保留全部内容",
+          category: "测试分类",
+          pinned: true,
+          archived: false,
+          createdAt: at,
+          updatedAt: at,
+        },
+      ],
+    },
+  });
+  d.settings.push({
     key: "medicationGuide",
     value: {
       version: 1,

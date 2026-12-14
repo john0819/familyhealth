@@ -1,6 +1,11 @@
 import { STORES, keyFor } from "./db.js";
 import { validDate } from "./dates.js";
 import {
+  NOTEBOOK_KEY,
+  validateNotebook,
+  notebookItems,
+} from "./notebook-data.js";
+import {
   GUIDE_KEY,
   validateGuide,
   guideItems,
@@ -280,6 +285,8 @@ export function validateBackup(b) {
   const bi = d.settings.find((x) => x.key === "backupInterval")?.value;
   const guide = d.settings.find((x) => x.key === GUIDE_KEY);
   if (guide) validateGuide(guide.value);
+  const notebook = d.settings.find((x) => x.key === NOTEBOOK_KEY);
+  if (notebook) validateNotebook(notebook.value);
   check(Number.isInteger(bi) && bi >= 1 && bi <= 365, "备份间隔");
   const last = d.settings.find((x) => x.key === "lastBackupExportAt")?.value;
   if (last !== undefined)
@@ -304,6 +311,19 @@ export function csvCell(value) {
 export const csv = (rows) =>
   "\uFEFF" + rows.map((r) => r.map(csvCell).join(",")).join("\r\n");
 export function csvRows(data, category, from, to) {
+  if (category === "notebook")
+    return [
+      ["标题", "分类", "内容", "置顶", "归档", "创建时间 UTC", "修改时间 UTC"],
+      ...notebookItems(data).map((r) => [
+        r.title,
+        r.category,
+        r.body,
+        r.pinned ? "是" : "否",
+        r.archived ? "是" : "否",
+        r.createdAt,
+        r.updatedAt,
+      ]),
+    ];
   if (category === "medicationGuide")
     return [
       [

@@ -373,6 +373,10 @@ test("new service worker waits for explicit update and preserves IndexedDB", asy
   page,
 }) => {
   await bloodPressure(page);
+  await addNotebook(page, "更新前的虚构记事", "更新时应完整保留这篇内容");
+  const before = await page.evaluate(async () =>
+    (await import("./js/db.js")).readAll(),
+  );
   await expect(page.locator("#offline-status")).toContainText("离线可用");
   const path = "public/sw.js",
     original = await readFile(path, "utf8");
@@ -399,6 +403,9 @@ test("new service worker waits for explicit update and preserves IndexedDB", asy
     ]);
     await page.locator("nav").getByRole("link", { name: "首页" }).click();
     await expect(page.getByText("已完成 1 / 4", { exact: true })).toBeVisible();
+    expect(
+      await page.evaluate(async () => (await import("./js/db.js")).readAll()),
+    ).toEqual(before);
   } finally {
     await writeFile(path, original);
   }
@@ -535,15 +542,13 @@ test("medication instructions import preview, customization, offline persistence
     await readFile(await (await exported).path(), "utf8"),
   );
   expect(exportedData.items).toEqual(rows);
-  await page
-    .getByLabel("选择用药说明文件")
-    .setInputFiles({
-      name: "invalid.json",
-      mimeType: "application/json",
-      buffer: Buffer.from(
-        JSON.stringify({ ...payload, items: [rows[0], rows[0]] }),
-      ),
-    });
+  await page.getByLabel("选择用药说明文件").setInputFiles({
+    name: "invalid.json",
+    mimeType: "application/json",
+    buffer: Buffer.from(
+      JSON.stringify({ ...payload, items: [rows[0], rows[0]] }),
+    ),
+  });
   await expect(page.getByRole("status")).toContainText(
     "用药说明分类、状态或编号无效",
   );
@@ -612,4 +617,182 @@ test("medication instructions import preview, customization, offline persistence
   page.once("dialog", (d) => d.accept());
   await added.getByRole("button", { name: "删除说明" }).click();
   await expect(added).toHaveCount(0);
+});
+
+async function addNotebook(
+  page,
+  title = "虚构就诊准备",
+  body = "带上检查单\n核对用药注意事项 <img src=x onerror=alert(1)>",
+) {
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "记事", exact: true })
+    .click();
+  await page.getByRole("button", { name: "＋ 新增记事", exact: true }).click();
+  await dialog(page).getByLabel("标题", { exact: true }).fill(title);
+  await dialog(page).getByLabel("分类（可自定义）").fill("就诊准备");
+  await dialog(page).getByLabel("记事内容").fill(body);
+  await dialog(page).getByLabel("置顶，方便经常查看").check();
+  await dialog(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+}
+test("home calendar marks both plan kinds, follows rescheduling and browses months offline", async ({
+  page,
+  context,
+}) => {
+  await createPlan(page, "medication", "2026-12-14");
+  await createPlan(page, "medical", "2026-12-14");
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "首页", exact: true })
+    .click();
+  const calendar = page.getByRole("region", { name: "日历安排", exact: true });
+  await calendar
+    .getByRole("button", { name: "2026-12-14，2 项安排", exact: true })
+    .click();
+  await expect(
+    calendar.getByRole("region", { name: "所选日期安排" }),
+  ).toContainText("虚构复查");
+  await expect(
+    calendar.getByRole("region", { name: "所选日期安排" }),
+  ).toContainText("虚构测试药");
+  await calendar
+    .locator(".calendar-event")
+    .filter({ hasText: "虚构复查" })
+    .click();
+  await expect(dialog(page)).toContainText("日历事项详情");
+  await expect(dialog(page)).not.toContainText("null");
+  await expect(
+    dialog(page).getByRole("button", { name: "保存", exact: true }),
+  ).toHaveCount(0);
+  await dialog(page).getByRole("button", { name: "返回", exact: true }).click();
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "日程", exact: true })
+    .click();
+  await page.getByRole("button", { name: "查看 / 记录", exact: true }).click();
+  await dialog(page).getByLabel("仅本次改期 / 暂缓至").fill("2026-12-16");
+  await dialog(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "首页", exact: true })
+    .click();
+  await expect(
+    calendar.getByRole("button", { name: "2026-12-14，1 项安排", exact: true }),
+  ).toBeVisible();
+  await calendar
+    .getByRole("button", { name: "2026-12-16，1 项安排", exact: true })
+    .click();
+  await expect(
+    calendar.getByRole("region", { name: "所选日期安排" }),
+  ).toContainText("虚构复查");
+  for (const width of [1180, 768, 390]) {
+    await page.setViewportSize({ width, height: 1024 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await calendar.screenshot({ path: `test-results/calendar-${width}.png` });
+  }
+  await context.setOffline(true);
+  await calendar.getByRole("button", { name: "下个月", exact: true }).click();
+  await expect(calendar.locator(".calendar-month")).toHaveText("2027年1月");
+  await expect(
+    calendar.getByRole("button", { name: "2027-01-11，1 项安排", exact: true }),
+  ).toBeVisible();
+  await calendar.getByRole("button", { name: "回到今天", exact: true }).click();
+  await expect(
+    calendar.getByRole("button", {
+      name: "2026-12-11 今天，无安排",
+      exact: true,
+    }),
+  ).toHaveAttribute("aria-pressed", "true");
+});
+test("notebook custom text, search, offline editing, archive and complete backup restore", async ({
+  page,
+  context,
+}) => {
+  await addNotebook(page);
+  const note = page.getByRole("article", { name: "虚构就诊准备", exact: true });
+  await expect(note).toContainText("带上检查单");
+  await expect(page.locator("main img")).toHaveCount(0);
+  await page.getByLabel("搜索记事").fill("没有这样的词");
+  await expect(note).toHaveCount(0);
+  await page.getByLabel("搜索记事").fill("核对用药");
+  await expect(note).toBeVisible();
+  await note.getByRole("button", { name: "查看全文", exact: true }).click();
+  await expect(dialog(page)).toContainText(
+    "核对用药注意事项 <img src=x onerror=alert(1)>",
+  );
+  await dialog(page).getByRole("button", { name: "返回", exact: true }).click();
+  await page
+    .locator("#offline-status")
+    .filter({ hasText: "离线可用" })
+    .waitFor();
+  await context.setOffline(true);
+  await page.reload();
+  await expect(note).toContainText("带上检查单");
+  await note.getByRole("button", { name: "修改记事", exact: true }).click();
+  await dialog(page)
+    .getByLabel("记事内容")
+    .fill("离线修改后仍然保留\n第二行内容");
+  await dialog(page).getByRole("button", { name: "保存", exact: true }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await page.reload();
+  await expect(note).toContainText("离线修改后仍然保留");
+  for (const width of [768, 390]) {
+    await page.setViewportSize({ width, height: 1024 });
+    expect(
+      await page.evaluate(
+        () => document.documentElement.scrollWidth <= innerWidth,
+      ),
+    ).toBe(true);
+    await page.screenshot({
+      path: `test-results/notebook-${width}.png`,
+      fullPage: true,
+    });
+  }
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "首页", exact: true })
+    .click();
+  await expect(
+    page.getByRole("button", { name: "虚构就诊准备 置顶", exact: true }),
+  ).toBeVisible();
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "记事", exact: true })
+    .click();
+  await note.locator("summary").click();
+  await note.getByRole("button", { name: "归档", exact: true }).click();
+  await expect(note).toHaveCount(0);
+  await page.getByLabel("查看范围").selectOption("archived");
+  await note.locator("summary").click();
+  await note.getByRole("button", { name: "恢复到使用中" }).click();
+  await expect(note).toBeVisible();
+  await page.getByRole("link", { name: "设置", exact: true }).click();
+  page.once("dialog", (d) => d.accept());
+  const pending = page.waitForEvent("download");
+  await page.getByRole("button", { name: "导出完整 JSON 备份" }).click();
+  const path = await (await pending).path();
+  const backup = JSON.parse(await readFile(path, "utf8"));
+  expect(
+    backup.data.settings.find((s) => s.key === "notebook").value.items[0].body,
+  ).toBe("离线修改后仍然保留\n第二行内容");
+  await page.getByLabel("选择 JSON 备份文件").setInputFiles(path);
+  await expect(dialog(page)).toContainText("1 篇记事");
+  page.once("dialog", (d) => d.accept());
+  await dialog(page).getByRole("button", { name: "完整替换并恢复" }).click();
+  await expect(dialog(page)).toHaveCount(0);
+  await page
+    .locator("nav")
+    .getByRole("link", { name: "记事", exact: true })
+    .click();
+  await expect(note).toContainText("离线修改后仍然保留");
+  await note.locator("summary").click();
+  page.once("dialog", (d) => d.accept());
+  await note.getByRole("button", { name: "删除记事" }).click();
+  await expect(note).toHaveCount(0);
 });
